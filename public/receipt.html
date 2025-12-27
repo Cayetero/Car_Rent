@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt - Rental Management System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .receipt-container {
+            max-width: 800px;
+            margin: var(--spacing-xl) auto;
+            padding: 0 var(--spacing-md);
+        }
+
+        .receipt-card {
+            background: white;
+            color: #000;
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-xl);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .receipt-header {
+            text-align: center;
+            border-bottom: 2px solid #000;
+            padding-bottom: var(--spacing-lg);
+            margin-bottom: var(--spacing-lg);
+        }
+
+        .receipt-logo {
+            font-size: 3rem;
+            margin-bottom: var(--spacing-sm);
+        }
+
+        .receipt-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #6366f1;
+            margin-bottom: var(--spacing-xs);
+        }
+
+        .receipt-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-lg);
+            padding-bottom: var(--spacing-lg);
+            border-bottom: 1px solid #ddd;
+        }
+
+        .info-group {
+            margin-bottom: var(--spacing-sm);
+        }
+
+        .info-label {
+            font-size: 0.875rem;
+            color: #666;
+            margin-bottom: 0.25rem;
+        }
+
+        .info-value {
+            font-weight: 600;
+            color: #000;
+        }
+
+        .receipt-table {
+            width: 100%;
+            margin-bottom: var(--spacing-lg);
+        }
+
+        .receipt-table th {
+            background: #f5f5f5;
+            padding: var(--spacing-sm);
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #000;
+        }
+
+        .receipt-table td {
+            padding: var(--spacing-sm);
+            border-bottom: 1px solid #ddd;
+        }
+
+        .receipt-total {
+            text-align: right;
+            padding-top: var(--spacing-lg);
+            border-top: 2px solid #000;
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: flex-end;
+            gap: var(--spacing-xl);
+            margin-bottom: var(--spacing-sm);
+        }
+
+        .total-label {
+            font-weight: 600;
+        }
+
+        .total-amount {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #6366f1;
+        }
+
+        .receipt-footer {
+            text-align: center;
+            margin-top: var(--spacing-xl);
+            padding-top: var(--spacing-lg);
+            border-top: 1px solid #ddd;
+            color: #666;
+            font-size: 0.875rem;
+        }
+
+        @media print {
+            body {
+                background: white;
+            }
+
+            .navbar,
+            .action-buttons {
+                display: none !important;
+            }
+
+            .receipt-card {
+                box-shadow: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="navbar-content">
+            <div class="navbar-brand">🏢 Rental System</div>
+            <div class="navbar-menu">
+                <a href="dashboard.html" class="navbar-link">Dashboard</a>
+                <a href="pos.html" class="navbar-link">POS</a>
+                <span id="userInfo" class="navbar-link"></span>
+                <button class="btn btn-secondary" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="receipt-container">
+        <div class="action-buttons"
+            style="margin-bottom: var(--spacing-lg); display: flex; gap: var(--spacing-md); justify-content: center;">
+            <button class="btn btn-primary" onclick="window.print()">🖨️ Print Receipt</button>
+            <a href="dashboard.html" class="btn btn-secondary">← Back to Dashboard</a>
+        </div>
+
+        <div id="receiptContent">
+            <div style="text-align: center; padding: var(--spacing-xl);">
+                <div class="spinner" style="margin: 0 auto;"></div>
+                <p style="margin-top: var(--spacing-md); color: var(--text-secondary);">Loading receipt...</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        async function logout() {
+            try {
+                await fetch('../api/auth.php?action=logout', {
+                    method: 'POST'
+                });
+                window.location.href = 'login.php';
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+        }
+
+        async function loadReceipt() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const transactionId = urlParams.get('transaction');
+
+            if (!transactionId) {
+                document.getElementById('receiptContent').innerHTML = `
+                    <div class="glass-card" style="text-align: center; padding: var(--spacing-xl);">
+                        <p style="color: var(--error);">No transaction ID provided</p>
+                        <a href="dashboard.html" class="btn btn-primary" style="margin-top: var(--spacing-md);">
+                            Go to Dashboard
+                        </a>
+                    </div>
+                `;
+                return;
+            }
+
+            try {
+                const data = await apiRequest(`receipts.php?transaction=${transactionId}`);
+
+                if (data.success) {
+                    renderReceipt(data.data);
+                } else {
+                    throw new Error(data.message);
+                }
+            } catch (error) {
+                console.error('Failed to load receipt:', error);
+                document.getElementById('receiptContent').innerHTML = `
+                    <div class="glass-card" style="text-align: center; padding: var(--spacing-xl);">
+                        <p style="color: var(--error);">Failed to load receipt</p>
+                        <a href="dashboard.html" class="btn btn-primary" style="margin-top: var(--spacing-md);">
+                            Go to Dashboard
+                        </a>
+                    </div>
+                `;
+            }
+        }
+
+        function renderReceipt(receipt) {
+            const receiptDate = new Date(receipt.generated_at);
+            const rentalStart = new Date(receipt.rental_start);
+            const rentalEnd = new Date(receipt.rental_end);
+
+            document.getElementById('receiptContent').innerHTML = `
+                <div class="receipt-card">
+                    <div class="receipt-header">
+                        <div class="receipt-logo">🏢</div>
+                        <div class="receipt-title">Rental Management System</div>
+                        <div style="color: #666;">Official Receipt</div>
+                    </div>
+
+                    <div class="receipt-info">
+                        <div>
+                            <div class="info-group">
+                                <div class="info-label">Receipt Number</div>
+                                <div class="info-value">${receipt.receipt_number}</div>
+                            </div>
+                            <div class="info-group">
+                                <div class="info-label">Transaction Code</div>
+                                <div class="info-value">${receipt.transaction_code}</div>
+                            </div>
+                            <div class="info-group">
+                                <div class="info-label">Date Issued</div>
+                                <div class="info-value">${formatDate(receipt.generated_at)}</div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="info-group">
+                                <div class="info-label">Customer</div>
+                                <div class="info-value">${receipt.customer_name}</div>
+                                <div style="font-size: 0.875rem; color: #666;">${receipt.customer_email}</div>
+                            </div>
+                            <div class="info-group">
+                                <div class="info-label">Processed By</div>
+                                <div class="info-value">${receipt.staff_name}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-group" style="margin-bottom: var(--spacing-lg);">
+                        <div class="info-label">Rental Period</div>
+                        <div class="info-value">
+                            ${rentalStart.toLocaleDateString()} ${rentalStart.toLocaleTimeString()} 
+                            → 
+                            ${rentalEnd.toLocaleDateString()} ${rentalEnd.toLocaleTimeString()}
+                        </div>
+                    </div>
+
+                    <table class="receipt-table">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Category</th>
+                                <th>Rate</th>
+                                <th>Qty</th>
+                                <th style="text-align: right;">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${receipt.items.map(item => `
+                                <tr>
+                                    <td><strong>${item.item_name}</strong></td>
+                                    <td>${item.category}</td>
+                                    <td>${formatCurrency(item.rate)}</td>
+                                    <td>${item.quantity}</td>
+                                    <td style="text-align: right;">${formatCurrency(item.subtotal)}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+
+                    <div class="receipt-total">
+                        <div class="total-row">
+                            <span class="total-label">Payment Method:</span>
+                            <span style="text-transform: uppercase;">${receipt.payment_method}</span>
+                        </div>
+                        <div class="total-row">
+                            <span class="total-label">TOTAL AMOUNT:</span>
+                            <span class="total-amount">${formatCurrency(receipt.total_amount)}</span>
+                        </div>
+                    </div>
+
+                    <div class="receipt-footer">
+                        <p><strong>Thank you for your business!</strong></p>
+                        <p>This is an official receipt. Please keep for your records.</p>
+                        <p style="margin-top: var(--spacing-md);">
+                            For inquiries, please contact us at support@rentalsystem.com
+                        </p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Check authentication and load receipt
+        checkAuth().then(() => {
+            loadReceipt();
+        });
+    </script>
+</body>
+
+</html>

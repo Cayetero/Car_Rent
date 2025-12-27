@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Rental Management System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="navbar-content">
+            <div class="navbar-brand">🏢 Rental System</div>
+            <div class="navbar-menu">
+                <a href="dashboard.html" class="navbar-link">Dashboard</a>
+                <a href="pos.html" class="navbar-link">POS</a>
+                <span id="userInfo" class="navbar-link"></span>
+                <button class="btn btn-secondary" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container" style="padding-top: var(--spacing-xl); padding-bottom: var(--spacing-xl);">
+        <div class="flex-between mb-2">
+            <div>
+                <h1>Dashboard</h1>
+                <p style="color: var(--text-secondary);">Monitor your rental business performance</p>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="grid grid-4 mb-2">
+            <div class="stat-card fade-in">
+                <div class="stat-icon">💰</div>
+                <div class="stat-label">Total Revenue</div>
+                <div class="stat-value" id="totalRevenue">$0.00</div>
+            </div>
+            <div class="stat-card fade-in" style="animation-delay: 0.1s;">
+                <div class="stat-icon">📦</div>
+                <div class="stat-label">Active Rentals</div>
+                <div class="stat-value" id="activeRentals">0</div>
+            </div>
+            <div class="stat-card fade-in" style="animation-delay: 0.2s;">
+                <div class="stat-icon">✅</div>
+                <div class="stat-label">Available Items</div>
+                <div class="stat-value" id="availableItems">0</div>
+            </div>
+            <div class="stat-card fade-in" style="animation-delay: 0.3s;">
+                <div class="stat-icon">👥</div>
+                <div class="stat-label">Total Customers</div>
+                <div class="stat-value" id="totalCustomers">0</div>
+            </div>
+        </div>
+
+        <!-- Today's Stats -->
+        <div class="grid grid-2 mb-2">
+            <div class="glass-card fade-in">
+                <h3>Today's Revenue</h3>
+                <div class="stat-value" id="todayRevenue" style="color: var(--success);">$0.00</div>
+            </div>
+            <div class="glass-card fade-in">
+                <h3>Today's Transactions</h3>
+                <div class="stat-value" id="todayTransactions" style="color: var(--info);">0</div>
+            </div>
+        </div>
+
+        <!-- Recent Transactions -->
+        <div class="glass-card fade-in">
+            <div class="flex-between mb-2">
+                <h2>Recent Transactions</h2>
+                <a href="pos.html" class="btn btn-primary">New Transaction</a>
+            </div>
+
+            <div class="table-container">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Transaction Code</th>
+                            <th>Customer</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionsTable">
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: var(--spacing-xl);">
+                                <div class="spinner" style="margin: 0 auto;"></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script>
+        // Check authentication on load
+        checkAuth();
+    </script>
+</body>
+
+</html>
